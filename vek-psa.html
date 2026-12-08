@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kolik je mému psovi v lidských letech? – nástroje pro chovatele</title>
+<meta name="description" content="Přepočet věku psa na lidský věk podle velikosti plemene, včetně životní fáze psa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="home" href="./">🐾 Nástroje pro <span>chovatele</span></a><a href="https://webyprochovatele.cz">webyprochovatele.cz</a></div></div>
+<header class="hero wrap">
+  <span class="badge">🎂 Pro majitele</span>
+  <h1>Kolik je mému psovi v lidských letech?</h1>
+  <p>Pravidlo „jeden psí rok = sedm lidských“ neplatí. Psi rychle dospívají a velká plemena stárnou rychleji než malá.</p>
+</header>
+<main class="wrap">
+  <div class="card"><div class="grid3">
+    <label>Věk psa – roky<input type="number" id="y" min="0" max="25" value="5"></label>
+    <label>a měsíce<input type="number" id="m" min="0" max="11" value="0"></label>
+    <label>Velikost<select id="s"><option value="0">Malý (do 10 kg)</option><option value="1" selected>Střední (10–25 kg)</option><option value="2">Velký (25–45 kg)</option><option value="3">Obří (nad 45 kg)</option></select></label>
+  </div></div>
+  <div class="grid2">
+    <div class="card"><span class="muted">V lidských letech je to asi</span><div class="big" id="h">–</div><span class="pill" id="stage"></span></div>
+    <div class="card"><span class="muted">Co teď váš pes potřebuje</span><p id="tip" style="margin-top:.4rem"></p></div>
+  </div>
+  <div class="card" style="overflow-x:auto"><h2>Přehledná tabulka</h2><table id="tbl"></table></div>
+  <p class="note">Přepočet vychází z běžně používané tabulky veterinářů: první rok psa odpovídá zhruba 15 lidským letům, druhý dalším 9 a pak každý rok přidá 4 až 7 let podle velikosti. Jde o přibližné hodnoty.</p>
+</main>
+<footer>Vytvořil <a href="https://webyprochovatele.cz">webyprochovatele.cz</a> · weby pro chovatelské stanice · data zůstávají ve vašem prohlížeči</footer>
+<script>
+const $ = id => document.getElementById(id);
+const PER = [4, 5, 6, 7], SENIOR = [10, 8, 7, 6], NAMES = ['Malý', 'Střední', 'Velký', 'Obří'];
+const human = (age, s) => age <= 1 ? age * 15 : age <= 2 ? 15 + (age - 1) * 9 : 24 + (age - 2) * PER[s];
+const stage = (age, s) => age < 0.5 ? ['Štěně', 'Socializace, základní povely, hodně spánku a krmivo pro štěňata.'] : age < (s >= 2 ? 2 : 1) ? ['Junior', 'Puberta – trpělivost a důslednost ve výchově. U velkých plemen šetrný pohyb kvůli kloubům.'] : age < SENIOR[s] ? ['Dospělý', 'Pravidelný pohyb, hlídání váhy, každoroční prohlídka a očkování.'] : ['Senior', 'Lehčí strava, kratší a častější procházky, prohlídka u veterináře dvakrát ročně.'];
+function calc() {
+  const age = (+$('y').value || 0) + (+$('m').value || 0) / 12, s = +$('s').value;
+  $('h').textContent = Math.round(human(age, s)) + ' let';
+  const [st, tip] = stage(age, s);
+  $('stage').textContent = st; $('tip').textContent = tip;
+  let t = '<tr><th>Věk psa</th>' + NAMES.map((n, i) => `<th${i === s ? ' style="color:var(--accent)"' : ''}>${n}</th>`).join('') + '</tr>';
+  for (let a = 1; a <= 16; a++) t += `<tr${Math.round(age) === a ? ' style="background:var(--soft)"' : ''}><td>${a} ${a === 1 ? 'rok' : a < 5 ? 'roky' : 'let'}</td>` + [0, 1, 2, 3].map(i => `<td${a >= SENIOR[i] ? ' class="muted"' : ''}>${Math.round(human(a, i))}</td>`).join('') + '</tr>';
+  $('tbl').innerHTML = t;
+}
+['y', 'm', 's'].forEach(id => $(id).addEventListener('input', calc));
+calc();
+</script>
+</body>
+</html>

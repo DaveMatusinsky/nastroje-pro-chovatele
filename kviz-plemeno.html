@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Které plemeno se ke mně hodí? – nástroje pro chovatele</title>
+<meta name="description" content="Krátký kvíz pro budoucí majitele psů: odpovězte na šest otázek a zjistěte, která plemena se hodí k vašemu životu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="home" href="./">🐾 Nástroje pro <span>chovatele</span></a><a href="https://webyprochovatele.cz">webyprochovatele.cz</a></div></div>
+<header class="hero wrap">
+  <span class="badge">🐕 Pro budoucí majitele</span>
+  <h1>Které plemeno se ke mně hodí?</h1>
+  <p>Šest otázek o vašem bydlení, čase a zkušenostech. Na konci uvidíte tři plemena, která k vám pasují nejvíc.</p>
+</header>
+<main class="wrap">
+  <div class="card" id="quiz"></div>
+  <div id="result"></div>
+  <p class="note">Kvíz je jen orientační. Každý pes je osobnost – než si vyberete, promluvte si s chovateli a seznamte se s dospělými psy daného plemene.</p>
+</main>
+<footer>Vytvořil <a href="https://webyprochovatele.cz">webyprochovatele.cz</a> · weby pro chovatelské stanice · data zůstávají ve vašem prohlížeči</footer>
+<script>
+// atributy: size, energy, groom, kids, flat, beginner (1 = málo/ne, 3 = hodně/ano)
+const B = [
+  ['Zlatý retrívr', '🦮', 'Přátelský rodinný pes, učenlivý a trpělivý s dětmi. Potřebuje pohyb a pravidelné vyčesávání.', 3, 2, 2, 3, 2, 3],
+  ['Labradorský retrívr', '🐕', 'Veselý, nekonfliktní a snadno ovladatelný. Ideální první velký pes pro aktivní rodinu.', 3, 3, 1, 3, 2, 3],
+  ['Jezevčík', '🌭', 'Malý pes s velkou povahou. Odvážný, chytrý a trochu tvrdohlavý – výchova chce důslednost.', 1, 2, 1, 2, 3, 2],
+  ['Kavalír King Charles španěl', '🐶', 'Mazlivý společník do bytu, přizpůsobivý a jemný. Krátké procházky mu stačí.', 1, 1, 2, 3, 3, 3],
+  ['Border kolie', '⚡', 'Pracovitý génius, který potřebuje hodně pohybu i úkolů pro hlavu. Pro sportovně založené.', 2, 3, 2, 2, 1, 1],
+  ['Německý ovčák', '🛡️', 'Loajální, ostražitý a učenlivý. Potřebuje výcvik, práci a zkušeného pána.', 3, 3, 2, 2, 1, 1],
+  ['Pudl (střední / malý)', '🐩', 'Velmi chytrý, nelínající a hravý. Srst vyžaduje pravidelné stříhání.', 2, 2, 3, 3, 3, 3],
+  ['Bígl', '👃', 'Veselý honič s výborným čichem. Kamarádský k dětem, ale rád si jde po svém.', 2, 3, 1, 3, 2, 2],
+  ['Shih-tzu', '🎀', 'Klidný a přítulný domácí společník, nenáročný na pohyb. Dlouhá srst potřebuje péči.', 1, 1, 3, 2, 3, 3],
+  ['Bernský salašnický pes', '🏔️', 'Dobrák do domu se zahradou, klidný a oddaný rodině. Hodně líná a nesnáší horko.', 3, 2, 3, 3, 1, 2],
+];
+const Q = [
+  ['Kde bydlíte?', [['Byt ve městě', { flat: 3, size: 1 }], ['Byt, ale blízko přírody', { flat: 2, size: 2 }], ['Dům se zahradou', { flat: 1 }]]],
+  ['Kolik času denně můžete věnovat procházkám a aktivitě?', [['Do hodiny', { energy: 1 }], ['1–2 hodiny', { energy: 2 }], ['Víc než 2 hodiny, sportuji', { energy: 3 }]]],
+  ['Jak velkého psa chcete?', [['Malého', { size: 1 }], ['Středního', { size: 2 }], ['Velkého', { size: 3 }], ['Je mi to jedno', {}]]],
+  ['Máte doma malé děti?', [['Ano', { kids: 3 }], ['Občas na návštěvě', { kids: 2 }], ['Ne', {}]]],
+  ['Jak moc vám vadí péče o srst a chlupy?', [['Chci co nejmenší péči', { groom: 1 }], ['Občas vyčesat zvládnu', { groom: 2 }], ['Péče o srst mě baví', { groom: 3 }]]],
+  ['Měli jste už psa?', [['Bude to můj první pes', { beginner: 3 }], ['Ano, jednoho', { beginner: 2 }], ['Ano, mám zkušenosti i s výcvikem', {}]]],
+];
+const KEYS = ['size', 'energy', 'groom', 'kids', 'flat', 'beginner'];
+let step = 0, ans = [];
+const quiz = document.getElementById('quiz'), result = document.getElementById('result');
+function show() {
+  if (step >= Q.length) return finish();
+  const [q, opts] = Q[step];
+  quiz.innerHTML = `<p class="muted">Otázka ${step + 1} z ${Q.length}</p><div style="height:6px;background:var(--line);border-radius:9px;margin:.5rem 0 1.2rem"><div style="height:100%;width:${step / Q.length * 100}%;background:var(--accent);border-radius:9px"></div></div><h2>${q}</h2><div style="display:grid;gap:.6rem">` +
+    opts.map((o, i) => `<button class="btn alt" style="text-align:left;padding:1rem" data-i="${i}">${o[0]}</button>`).join('') + '</div>' +
+    (step ? '<p style="margin-top:1rem"><a href="#" id="back">← Zpět</a></p>' : '');
+}
+quiz.addEventListener('click', e => {
+  if (e.target.id === 'back') { e.preventDefault(); step--; ans.pop(); return show(); }
+  const i = e.target.dataset.i; if (i === undefined) return;
+  ans.push(Q[step][1][+i][1]); step++; show();
+});
+function finish() {
+  const want = {}; ans.forEach(a => Object.assign(want, a));
+  const scored = B.map(b => {
+    let s = 0;
+    KEYS.forEach((k, i) => { if (want[k] === undefined) return; const v = b[3 + i];
+      if (k === 'kids' || k === 'flat' || k === 'beginner') s -= v < want[k] ? (want[k] - v) * 2 : 0;
+      else s -= Math.abs(v - want[k]) * (k === 'energy' ? 2 : 1.5); });
+    return [b, s];
+  }).sort((a, b) => b[1] - a[1]);
+  const best = scored[0][1], worst = scored[scored.length - 1][1];
+  const pct = s => Math.round(60 + 40 * (s - worst) / ((best - worst) || 1));
+  quiz.innerHTML = '<h2>Vaše výsledky</h2><p class="muted">Tato plemena nejlépe odpovídají vašim odpovědím.</p><p style="margin-top:1rem"><button class="btn" id="again">Zkusit znovu</button></p>';
+  result.innerHTML = scored.slice(0, 3).map(([b, s], i) => `<div class="card" style="display:flex;gap:1.2rem;align-items:center"><div style="font-size:3rem">${b[1]}</div><div style="flex:1"><span class="pill">${i + 1}. místo · shoda ${pct(s)} %</span><h2 style="margin:.4rem 0">${b[0]}</h2><p class="muted">${b[2]}</p></div></div>`).join('');
+  document.getElementById('again').onclick = () => { step = 0; ans = []; result.innerHTML = ''; show(); };
+}
+show();
+</script>
+</body>
+</html>

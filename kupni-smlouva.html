@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kupní smlouva na štěně – nástroje pro chovatele</title>
+<meta name="description" content="Vyplňte formulář a vytiskněte kupní smlouvu na štěně připravenou k podpisu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="home" href="./">🐾 Nástroje pro <span>chovatele</span></a><a href="https://webyprochovatele.cz">webyprochovatele.cz</a></div></div>
+<header class="hero wrap noprint">
+  <span class="badge">📝 Papíry</span>
+  <h1>Kupní smlouva na štěně</h1>
+  <p>Vyplňte údaje a smlouva se poskládá pod formulářem. Pak ji stačí vytisknout ve dvou kopiích a podepsat.</p>
+</header>
+<main class="wrap">
+  <form class="noprint" id="f">
+    <div class="card"><h2>Prodávající (chovatel)</h2><div class="grid2">
+      <label>Jméno a příjmení<input name="sName"></label><label>Chovatelská stanice<input name="kennel"></label>
+      <label>Adresa<input name="sAddr"></label><label>Telefon / e-mail<input name="sContact"></label>
+    </div></div>
+    <div class="card"><h2>Kupující</h2><div class="grid2">
+      <label>Jméno a příjmení<input name="bName"></label><label>Datum narození<input name="bBorn"></label>
+      <label>Adresa<input name="bAddr"></label><label>Telefon / e-mail<input name="bContact"></label>
+    </div></div>
+    <div class="card"><h2>Štěně</h2><div class="grid3">
+      <label>Plemeno<input name="breed"></label><label>Jméno štěněte<input name="dog"></label>
+      <label>Pohlaví<select name="sex"><option>pes</option><option>fena</option></select></label>
+      <label>Datum narození<input type="date" name="born"></label><label>Barva<input name="color"></label>
+      <label>Číslo čipu<input name="chip"></label>
+      <label>Číslo zápisu (PP)<input name="reg" placeholder="nebo „PP bude dodán“"></label><label>Otec<input name="sire"></label><label>Matka<input name="dam"></label>
+    </div></div>
+    <div class="card"><h2>Cena a podmínky</h2><div class="grid3">
+      <label>Kupní cena (Kč)<input type="number" name="price"></label><label>Uhrazená záloha (Kč)<input type="number" name="deposit"></label>
+      <label>Datum předání<input type="date" name="handover"></label>
+      <label>Chovné využití<select name="breeding"><option value="free">bez omezení</option><option value="consent">jen se souhlasem prodávajícího</option><option value="none">štěně není určeno k chovu</option></select></label>
+      <label>Předkupní právo prodávajícího<select name="preempt"><option value="yes">ano</option><option value="no">ne</option></select></label>
+      <label>Místo podpisu<input name="place"></label>
+    </div></div>
+    <div class="row" style="margin-bottom:1.4rem"><button type="button" class="btn" onclick="print()">Vytisknout smlouvu</button><button type="button" class="btn alt" id="demo">Vyplnit ukázku</button><button type="button" class="btn alt" id="clr">Vymazat</button></div>
+  </form>
+  <div class="card" id="doc" style="font-family:Georgia,serif;font-size:15px;line-height:1.65"></div>
+  <p class="note noprint">Toto je obecný vzor kupní smlouvy podle zákona č. 89/2012 Sb., občanský zákoník. Nejde o právní poradenství – před použitím si smlouvu upravte podle svých podmínek, případně ji nechte zkontrolovat právníkem.</p>
+</main>
+<footer>Vytvořil <a href="https://webyprochovatele.cz">webyprochovatele.cz</a> · weby pro chovatelské stanice · data zůstávají ve vašem prohlížeči</footer>
+<script>
+const f = document.getElementById('f'), doc = document.getElementById('doc'), K = 'smlouva-v1';
+const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const blank = (v, w = 14) => v ? `<b>${esc(v)}</b>` : `<span style="display:inline-block;min-width:${w}ch;border-bottom:1px dotted #999">&nbsp;</span>`;
+const date = v => v ? new Date(v + 'T00:00:00').toLocaleDateString('cs-CZ') : '';
+const kc = v => v ? Number(v).toLocaleString('cs-CZ') + ' Kč' : '';
+function data() { const o = {}; new FormData(f).forEach((v, k) => o[k] = v); return o; }
+function render() {
+  const d = data();
+  try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {}
+  const rest = d.price ? Number(d.price) - Number(d.deposit || 0) : 0;
+  const breeding = { free: 'Kupující může štěně využít v chovu bez omezení, za podmínek chovatelského řádu příslušného klubu.', consent: 'Chovné využití štěněte je možné pouze s předchozím písemným souhlasem prodávajícího.', none: 'Štěně se prodává jako pes pro radost a není určeno k chovu.' }[d.breeding];
+  let n = 0; const art = t => `<h3 style="text-align:center;margin:1.2rem 0 .4rem;font-size:1.05rem">${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][n++]}. ${t}</h3>`;
+  doc.innerHTML = `
+  <h2 style="text-align:center;font-size:1.6rem;margin-bottom:.2rem">Kupní smlouva</h2>
+  <p style="text-align:center;margin-bottom:1rem">uzavřená podle § 2079 a násl. zákona č. 89/2012 Sb., občanský zákoník</p>
+  <p><b>Prodávající:</b> ${blank(d.sName, 30)}, bytem ${blank(d.sAddr, 30)}, kontakt ${blank(d.sContact)}${d.kennel ? `, chovatelská stanice <b>${esc(d.kennel)}</b>` : ''}</p>
+  <p><b>Kupující:</b> ${blank(d.bName, 30)}, nar. ${blank(d.bBorn)}, bytem ${blank(d.bAddr, 30)}, kontakt ${blank(d.bContact)}</p>
+  ${art('Předmět smlouvy')}
+  <p>Prodávající prodává kupujícímu štěně plemene ${blank(d.breed)}, jméno ${blank(d.dog)}, pohlaví ${blank(d.sex)}, narozené ${blank(date(d.born))}, barva ${blank(d.color)}, číslo čipu ${blank(d.chip)}, číslo zápisu ${blank(d.reg)}. Otec: ${blank(d.sire)}, matka: ${blank(d.dam)}.</p>
+  ${art('Kupní cena')}
+  <p>Kupní cena činí ${blank(kc(d.price))}. Kupující uhradil zálohu ${blank(kc(d.deposit || 0))}, zbývající částku ${blank(kc(rest))} uhradí nejpozději při předání štěněte.</p>
+  ${art('Předání')}
+  <p>Štěně bude předáno dne ${blank(date(d.handover))} spolu s očkovacím průkazem / pasem, průkazem původu (pokud je vystaven) a informacemi o krmení a dosavadní péči. Vlastnické právo přechází na kupujícího zaplacením celé kupní ceny a převzetím štěněte.</p>
+  ${art('Zdravotní stav')}
+  <p>Prodávající prohlašuje, že štěně je ke dni předání zdravé, odčervené a očkované podle věku a že mu nejsou známy žádné vady, na které by kupujícího neupozornil. Kupující prohlašuje, že se se štěnětem seznámil a přebírá ho ve stavu, v jakém se nachází. Práva z vadného plnění se řídí občanským zákoníkem.</p>
+  ${art('Chov a předkupní právo')}
+  <p>${breeding}</p>
+  ${d.preempt === 'yes' ? '<p>Pokud se kupující rozhodne štěně dále prodat nebo darovat, nabídne jej nejprve prodávajícímu (předkupní právo).</p>' : ''}
+  ${art('Povinnosti kupujícího')}
+  <p>Kupující se zavazuje zajistit štěněti řádnou péči, výživu, veterinární péči a podmínky odpovídající jeho potřebám. Kupující bere na vědomí, že od předání nese odpovědnost za škodu způsobenou zvířetem.</p>
+  ${art('Závěrečná ustanovení')}
+  <p>Smlouva je vyhotovena ve dvou stejnopisech, z nichž každá strana obdrží jeden. Smluvní strany prohlašují, že si smlouvu přečetly, souhlasí s jejím obsahem a na důkaz toho připojují své podpisy.</p>
+  <p style="margin-top:1.2rem">V ${blank(d.place)} dne ${blank('', 12)}</p>
+  <div style="display:flex;justify-content:space-between;gap:2rem;margin-top:3.5rem"><div style="border-top:1px solid #000;flex:1;text-align:center;padding-top:.3rem">prodávající</div><div style="border-top:1px solid #000;flex:1;text-align:center;padding-top:.3rem">kupující</div></div>`;
+}
+try { const s = JSON.parse(localStorage.getItem(K)); if (s) for (const k in s) if (f.elements[k]) f.elements[k].value = s[k]; } catch (e) {}
+f.addEventListener('input', render);
+document.getElementById('demo').onclick = () => {
+  const s = { sName: 'Jana Nováková', kennel: 'Z Medového údolí', sAddr: 'Lesní 12, Údolí', sContact: '+420 000 000 000', bName: 'Petr Svoboda', bBorn: '1. 1. 1990', bAddr: 'Polní 5, Město', bContact: 'petr@example.cz', breed: 'zlatý retrívr', dog: 'Dixie z Medového údolí', sex: 'fena', born: '2026-10-14', color: 'zlatá', chip: '203000000000000', reg: 'PP bude dodán', sire: 'Cedric Golden Field', dam: 'Amber z Medového údolí', price: 30000, deposit: 5000, handover: '2026-12-09', breeding: 'consent', preempt: 'yes', place: 'Údolí' };
+  for (const k in s) f.elements[k].value = s[k]; render();
+};
+document.getElementById('clr').onclick = () => { f.reset(); render(); };
+render();
+</script>
+</body>
+</html>

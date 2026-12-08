@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koeficient příbuznosti (COI) – nástroje pro chovatele</title>
+<meta name="description" content="Spočítejte koeficient příbuzenské plemenitby plánovaného spojení podle rodokmenu otce a matky.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="home" href="./">🐾 Nástroje pro <span>chovatele</span></a><a href="https://webyprochovatele.cz">webyprochovatele.cz</a></div></div>
+<header class="hero wrap">
+  <span class="badge">🧬 Plánování spojení</span>
+  <h1>Koeficient příbuznosti (COI)</h1>
+  <p>Zadejte předky plánovaného otce a matky. Nástroj najde společné předky a spočítá koeficient příbuzenské plemenitby štěňat podle Wrightova vzorce.</p>
+</header>
+<main class="wrap">
+  <div class="grid2" style="margin-bottom:1.2rem">
+    <div class="card"><span class="muted">COI budoucích štěňat</span><div class="big" id="coi">0 %</div><span id="verdict" class="pill">bez společných předků</span></div>
+    <div class="card"><span class="muted">Pro srovnání</span><table style="margin-top:.4rem"><tr><td>Bratranec × sestřenice</td><td>6,25 %</td></tr><tr><td>Polosourozenci</td><td>12,5 %</td></tr><tr><td>Sourozenci, rodič × potomek</td><td>25 %</td></tr></table></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>🔵 Otec</h2><div id="sire"></div></div>
+    <div class="card"><h2>🔴 Matka</h2><div id="dam"></div></div>
+  </div>
+  <div class="card"><h2>Společní předci</h2><div id="common" class="muted">Zatím žádní. Stejný předek musí být napsaný stejně na obou stranách.</div></div>
+  <div class="row noprint"><button class="btn alt" id="demo">Ukázka</button><button class="btn alt" id="clr">Vymazat</button></div>
+  <p class="note">Výpočet zahrnuje jen tři generace předků, skutečný koeficient z delšího rodokmenu může být vyšší. Jména porovnáváme bez ohledu na velká a malá písmena.</p>
+</main>
+<datalist id="names"></datalist>
+<footer>Vytvořil <a href="https://webyprochovatele.cz">webyprochovatele.cz</a> · weby pro chovatelské stanice · data zůstávají ve vašem prohlížeči</footer>
+<script>
+const K = 'coi-v1', $ = id => document.getElementById(id);
+const LBL = ['', 'Otec / matka', 'Jeho / její otec', 'Jeho / její matka', 'Děd z otcovy strany', 'Babička z otcovy strany', 'Děd z matčiny strany', 'Babička z matčiny strany'];
+const LBL_S = ['', 'Otec', 'Otec otce', 'Matka otce', 'Otec otcova otce', 'Matka otcova otce', 'Otec matky otce', 'Matka matky otce'];
+const LBL_D = ['', 'Matka', 'Otec matky', 'Matka matky', 'Otec otce matky', 'Matka otce matky', 'Otec matčiny matky', 'Matka matčiny matky'];
+function build(id, lbl) {
+  $(id).innerHTML = [1, 2, 3, 4, 5, 6, 7].map(k => `<label style="margin-bottom:.6rem;${k > 1 ? 'padding-left:' + (Math.floor(Math.log2(k)) * 1.1) + 'rem' : ''}">${lbl[k]}<input list="names" data-side="${id}" data-k="${k}"></label>`).join('');
+}
+build('sire', LBL_S); build('dam', LBL_D);
+const inputs = () => [...document.querySelectorAll('input[data-side]')];
+const norm = s => s.trim().toLowerCase().replace(/\s+/g, ' ');
+const depth = k => Math.floor(Math.log2(k));
+const path = k => { const p = []; while (k >= 1) { p.push(k); k >>= 1; } return p; };
+function calc() {
+  const get = side => { const m = {}; inputs().filter(i => i.dataset.side === side).forEach(i => m[+i.dataset.k] = norm(i.value)); return m; };
+  const S = get('sire'), D = get('dam');
+  const all = {}; inputs().forEach(i => { if (i.value.trim()) all[norm(i.value)] = i.value.trim(); });
+  $('names').innerHTML = Object.values(all).map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+  let F = 0; const contrib = {};
+  for (let a = 1; a <= 7; a++) for (let b = 1; b <= 7; b++) {
+    const n = S[a]; if (!n || n !== D[b]) continue;
+    const ps = path(a).slice(1).map(k => S[k]).filter(Boolean), pd = path(b).slice(1).map(k => D[k]).filter(Boolean);
+    if (ps.some(x => pd.includes(x) || x === n) || pd.includes(n)) continue;
+    const v = Math.pow(0.5, depth(a) + depth(b) + 1);
+    F += v;
+    (contrib[n] = contrib[n] || { name: all[n], v: 0, paths: [] }).v += v;
+    contrib[n].paths.push(`${depth(a)}–${depth(b)}`);
+  }
+  const pct = F * 100;
+  $('coi').textContent = pct.toLocaleString('cs-CZ', { maximumFractionDigits: 3 }) + ' %';
+  const v = $('verdict');
+  if (!F) { v.textContent = 'bez společných předků'; v.className = 'pill'; }
+  else if (pct < 6.25) { v.textContent = 'nízká příbuznost'; v.className = 'pill'; }
+  else if (pct < 12.5) { v.textContent = 'střední – zvažte'; v.className = 'pill bad'; }
+  else { v.textContent = 'vysoká příbuzenská plemenitba'; v.className = 'pill bad'; }
+  const list = Object.values(contrib).sort((x, y) => y.v - x.v);
+  $('common').innerHTML = list.length ? '<table><tr><th>Předek</th><th>Generace (otec – matka)</th><th>Příspěvek</th></tr>' + list.map(c => `<tr><td><b>${c.name.replace(/</g, '&lt;')}</b></td><td>${c.paths.join(', ')}</td><td>${(c.v * 100).toLocaleString('cs-CZ', { maximumFractionDigits: 3 })} %</td></tr>`).join('') + '</table>' : 'Zatím žádní. Stejný předek musí být napsaný stejně na obou stranách.';
+  try { localStorage.setItem(K, JSON.stringify(inputs().map(i => i.value))); } catch (e) {}
+}
+try { const s = JSON.parse(localStorage.getItem(K)); if (s) inputs().forEach((i, k) => i.value = s[k] || ''); } catch (e) {}
+document.addEventListener('input', e => { if (e.target.dataset.side) calc(); });
+$('demo').onclick = () => {
+  const d = ['Cedric Golden Field', 'Bruno Sunny Meadow', 'Gina Field of Gold', 'Archie Lakeside', 'Daisy Morning Sun', 'Felix Golden Hill', 'Kira Field of Gold',
+    'Amber z Medového údolí', 'Oscar od Zlaté řeky', 'Molly z Medového údolí', 'Archie Lakeside', 'Luna Silent Brook', 'Max Amber Light', 'Ella z Medového údolí'];
+  inputs().forEach((i, k) => i.value = d[k]); calc();
+};
+$('clr').onclick = () => { inputs().forEach(i => i.value = ''); calc(); };
+calc();
+</script>
+</body>
+</html>

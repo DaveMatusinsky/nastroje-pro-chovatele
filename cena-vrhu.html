@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulačka nákladů na vrh – nástroje pro chovatele</title>
+<meta name="description" content="Spočítejte, kolik vás stojí vrh a kolik stojí jedno štěně. Nastavte svoji cenu a uvidíte výsledek.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="home" href="./">🐾 Nástroje pro <span>chovatele</span></a><a href="https://webyprochovatele.cz">webyprochovatele.cz</a></div></div>
+<header class="hero wrap">
+  <span class="badge">💰 Ekonomika chovu</span>
+  <h1>Kalkulačka nákladů na vrh</h1>
+  <p>Sečtěte všechny výdaje od krytí po odběr. Kalkulačka ukáže, kolik stojí jedno štěně a co vám zbude při vaší ceně.</p>
+</header>
+<main class="wrap">
+  <div class="grid3" style="margin-bottom:1.2rem">
+    <div class="card"><span class="muted">Náklady celkem</span><div class="big" id="total">0 Kč</div></div>
+    <div class="card"><span class="muted">Náklady na 1 štěně</span><div class="big" id="per">0 Kč</div></div>
+    <div class="card"><span class="muted">Výsledek vrhu při vaší ceně</span><div class="big" id="profit">0 Kč</div><span class="muted" id="profitNote"></span></div>
+  </div>
+  <div class="card"><div class="grid3">
+    <label>Počet štěňat ve vrhu<input type="number" id="pups" min="1" value="6"></label>
+    <label>Z toho prodaných<input type="number" id="sold" min="0" value="6"></label>
+    <label>Vaše cena za štěně (Kč)<input type="number" id="price" min="0" value="25000"></label>
+  </div></div>
+  <div class="card" style="overflow-x:auto">
+    <h2>Položky</h2>
+    <table id="tbl"><tr><th>Položka</th><th>Částka (Kč)</th><th>Za každé štěně</th><th>Celkem</th><th></th></tr></table>
+    <div class="row" style="margin-top:1rem"><button class="btn alt" id="add">+ Přidat položku</button><button class="btn alt" id="def">Výchozí položky</button><button class="btn alt" onclick="print()">Tisk</button></div>
+  </div>
+  <p class="note">Výchozí částky jsou jen orientační příklad. Nahraďte je svými skutečnými výdaji – ceny krytí, veteriny i krmiva se mezi plemeny a regiony výrazně liší.</p>
+</main>
+<footer>Vytvořil <a href="https://webyprochovatele.cz">webyprochovatele.cz</a> · weby pro chovatelské stanice · data zůstávají ve vašem prohlížeči</footer>
+<script>
+const K = 'cena-vrhu-v1', $ = id => document.getElementById(id);
+const DEF = [['Poplatek za krytí', 15000, 0], ['Cesta na krytí', 1500, 0], ['Ultrazvuk a RTG', 2000, 0], ['Veterinář u porodu / kontroly', 3000, 0], ['Krmivo a doplňky pro fenu', 3500, 0], ['Krmivo pro štěňata', 900, 1], ['Odčervení', 150, 1], ['Očkování', 700, 1], ['Čip a pas', 600, 1], ['Průkaz původu a poplatky klubu', 700, 1], ['Kontrola vrhu', 1000, 0], ['Inzerce a fotky', 1000, 0], ['Balíček pro nového majitele', 400, 1]];
+let S;
+try { S = JSON.parse(localStorage.getItem(K)); } catch (e) {}
+if (!S) S = { items: DEF.map(([n, a, p]) => ({ n, a, p })), pups: 6, sold: 6, price: 25000 };
+const kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function calc() {
+  const pups = Math.max(1, +S.pups || 1), sold = Math.max(0, +S.sold || 0);
+  const total = S.items.reduce((s, i) => s + (+i.a || 0) * (i.p ? pups : 1), 0);
+  $('total').textContent = kc(total);
+  $('per').textContent = kc(total / pups);
+  const profit = sold * (+S.price || 0) - total;
+  $('profit').textContent = kc(profit);
+  $('profit').style.color = profit < 0 ? 'var(--warn)' : 'var(--accent)';
+  $('profitNote').textContent = profit < 0 ? 'Vrh je ve ztrátě.' : `Na 1 prodané štěně ${kc(sold ? profit / sold : 0)}.`;
+  document.querySelectorAll('[data-sum]').forEach(td => { const i = S.items[+td.dataset.sum]; td.textContent = kc((+i.a || 0) * (i.p ? pups : 1)); });
+  try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
+}
+function render() {
+  $('pups').value = S.pups; $('sold').value = S.sold; $('price').value = S.price;
+  const t = $('tbl');
+  t.querySelectorAll('tr:not(:first-child)').forEach(r => r.remove());
+  S.items.forEach((i, k) => t.insertAdjacentHTML('beforeend', `<tr><td><input data-k="${k}" data-f="n" value="${esc(i.n)}"></td><td><input type="number" min="0" data-k="${k}" data-f="a" value="${i.a}" style="width:120px"></td><td style="text-align:center"><input type="checkbox" data-k="${k}" data-f="p" ${i.p ? 'checked' : ''} style="width:auto"></td><td data-sum="${k}"></td><td><button class="btn alt small" data-del="${k}">×</button></td></tr>`));
+  calc();
+}
+$('tbl').addEventListener('input', e => { const d = e.target.dataset; if (d.k === undefined) return; const it = S.items[+d.k]; it[d.f] = d.f === 'p' ? e.target.checked : d.f === 'a' ? +e.target.value : e.target.value; calc(); });
+$('tbl').addEventListener('click', e => { const d = e.target.dataset.del; if (d !== undefined) { S.items.splice(+d, 1); render(); } });
+['pups', 'sold', 'price'].forEach(id => $(id).addEventListener('input', e => { S[id] = +e.target.value; calc(); }));
+$('add').onclick = () => { S.items.push({ n: 'Nová položka', a: 0, p: 0 }); render(); };
+$('def').onclick = () => { if (confirm('Obnovit výchozí položky?')) { S.items = DEF.map(([n, a, p]) => ({ n, a, p })); render(); } };
+render();
+</script>
+</body>
+</html>
