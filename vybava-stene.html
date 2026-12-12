@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Výbavička pro nové štěně – nástroje pro chovatele</title>
+<meta name="description" content="Zaškrtávací seznam věcí a úkolů, které připravit před příchodem štěněte domů. S tiskem a ukládáním v prohlížeči.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.bar { height: 12px; background: var(--line); border-radius: 99px; overflow: hidden; margin: .6rem 0 .3rem; }
+.bar div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.item { display: flex; gap: .7rem; align-items: flex-start; padding: .55rem 0; border-bottom: 1px solid var(--line); font-weight: 400; font-size: .95rem; cursor: pointer; }
+.item:last-child { border-bottom: 0; }
+.item input { width: 1.2rem; height: 1.2rem; flex: none; margin-top: .15rem; accent-color: var(--accent); }
+.item small { display: block; color: var(--muted); font-size: .82rem; }
+.item.done span b { text-decoration: line-through; color: var(--muted); }
+.cnt { float: right; font-family: Inter, sans-serif; font-size: .8rem; }
+.sizes { display: flex; gap: .4rem; flex-wrap: wrap; }
+.sizes button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="home" href="./">🐾 Nástroje pro <span>chovatele</span></a><a href="https://webyprochovatele.cz">webyprochovatele.cz</a></div></div>
+<header class="hero wrap">
+  <span class="badge">🧺 Pro majitele</span>
+  <h1>Výbavička pro nové štěně</h1>
+  <p>Co nakoupit a zařídit, než si štěně odvezete domů. Odškrtávejte postupně – seznam si pamatuje váš prohlížeč, takže se k němu můžete vrátit.</p>
+</header>
+<main class="wrap">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><strong id="pct">0 %</strong> <span class="muted" id="sum"></span></div>
+      <div class="row noprint">
+        <span class="muted">Velikost plemene:</span>
+        <div class="sizes" id="sizes"><button class="btn alt small" data-s="0">Malé</button><button class="btn alt small" data-s="1">Střední</button><button class="btn alt small" data-s="2">Velké</button></div>
+      </div>
+    </div>
+    <div class="bar"><div id="fill"></div></div>
+    <p class="muted" id="msg"></p>
+  </div>
+  <div class="grid2" id="groups"></div>
+  <div class="row noprint" style="margin:.4rem 0 1rem">
+    <button class="btn" onclick="print()">🖨️ Vytisknout seznam</button>
+    <button class="btn alt" id="reset">Odškrtnout vše znovu</button>
+  </div>
+  <p class="note">Seznam je orientační. Termíny očkování a odčervení a vhodné krmivo vždy proberte s chovatelem a se svým veterinářem.</p>
+  <div class="card noprint" style="text-align:center"><h2>Jste chovatel?</h2><p class="muted" style="margin-bottom:1rem">Takový seznam může mít i váš web – noví majitelé ho ocení.</p><a class="btn" href="https://webyprochovatele.cz">webyprochovatele.cz</a></div>
+</main>
+<footer>Vytvořil <a href="https://webyprochovatele.cz">webyprochovatele.cz</a> · weby pro chovatelské stanice · data zůstávají ve vašem prohlížeči</footer>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'vybava-stene-v1';
+const SIZE = { obojek: ['obvod krku cca 20–25 cm', 'obvod krku cca 25–35 cm', 'obvod krku cca 35–45 cm'], pelech: ['pelíšek cca 50 cm', 'pelíšek cca 70 cm', 'pelech cca 90–100 cm'], box: ['přepravka do 5 kg', 'přepravka střední velikosti', 'velká klec do auta'] };
+const GROUPS = [
+  ['🍽️ Krmení', [
+    ['krm', 'Stejné krmivo, jaké štěně dostávalo u chovatele', 'Na prvních 2–3 týdny, změnu dělejte postupně.'],
+    ['misky', 'Dvě misky – na vodu a na krmivo', 'Nerez nebo keramika se dobře myjí.'],
+    ['pamlsky', 'Malé měkké pamlsky na výcvik', ''],
+    ['odmerka', 'Odměrka nebo kuchyňská váha na krmivo', '']
+  ]],
+  ['🛏️ Spaní a doma', [
+    ['pelech', 'Pelíšek nebo deka', 'pelech'],
+    ['box', 'Přepravka / klec na cestu domů', 'box'],
+    ['ohradka', 'Ohrádka nebo zábrana na schody', 'Hodí se, když štěně nemůžete hlídat.'],
+    ['podlozky', 'Savé podložky a enzymatický čistič', 'Na nehody při učení čistotnosti.'],
+    ['kabely', 'Schovat kabely, boty a jedovaté pokojovky', '']
+  ]],
+  ['🦮 Procházky', [
+    ['obojek', 'Obojek nebo postroj', 'obojek'],
+    ['voditko', 'Vodítko 1,5–2 m', ''],
+    ['znamka', 'Známka se jménem a telefonem', ''],
+    ['sacky', 'Sáčky na exkrementy', '']
+  ]],
+  ['🧸 Hra a péče', [
+    ['hracky', 'Dvě až tři hračky na kousání', 'Bez malých dílů, které by štěně spolklo.'],
+    ['kartac', 'Kartáč nebo hřeben vhodný pro srst', ''],
+    ['drapky', 'Kleštičky na drápky', ''],
+    ['sampon', 'Šampon pro štěňata', '']
+  ]],
+  ['📄 Papíry a zdraví', [
+    ['smlouva', 'Kupní smlouva podepsaná oběma stranami', ''],
+    ['pas', 'Pas nebo očkovací průkaz od chovatele', 'Zkontrolujte čip a záznamy o očkování.'],
+    ['pp', 'Průkaz původu (pokud jde o štěně s PP)', ''],
+    ['veterinar', 'Vybraný veterinář a domluvená první prohlídka', ''],
+    ['odcerveni', 'Plán dalšího očkování a odčervení', 'Termíny vám řekne chovatel nebo veterinář.'],
+    ['registr', 'Přeregistrace čipu na nového majitele', ''],
+    ['pojisteni', 'Zvážit pojištění odpovědnosti a léčebných nákladů', '']
+  ]],
+  ['🚗 Den odběru', [
+    ['vune', 'Deka nebo hračka s vůní maminky', 'Chovatelé ji často rádi přibalí.'],
+    ['ubrousky', 'Ubrousky a pytlík do auta', 'Štěňatům bývá v autě nevolno.'],
+    ['dovolena', 'Pár dní volna na první dny doma', ''],
+    ['pravidla', 'Domluvená pravidla v rodině (kde spí, kdo krmí)', '']
+  ]]
+];
+let st = { c: {}, s: 1 };
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.c) st = v; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function render() {
+  $('groups').innerHTML = GROUPS.map(([title, items], gi) => {
+    const done = items.filter(i => st.c[i[0]]).length;
+    return `<div class="card"><h2>${title}<span class="cnt ${done === items.length ? 'ok' : 'muted'}">${done}/${items.length}</span></h2>` +
+      items.map(([id, name, hint]) => { const h = SIZE[hint] ? SIZE[hint][st.s] : hint;
+        return `<label class="item${st.c[id] ? ' done' : ''}"><input type="checkbox" data-id="${id}"${st.c[id] ? ' checked' : ''}><span><b>${esc(name)}</b>${h ? `<small>${esc(h)}</small>` : ''}</span></label>`; }).join('') + '</div>';
+  }).join('');
+  const all = GROUPS.flatMap(g => g[1]), n = all.filter(i => st.c[i[0]]).length, p = Math.round(n / all.length * 100);
+  $('pct').textContent = p + ' %'; $('sum').textContent = `hotovo ${n} z ${all.length}`; $('fill').style.width = p + '%';
+  $('msg').textContent = p === 100 ? '🎉 Všechno připraveno – štěně může přijet domů!' : p >= 60 ? 'Už to vypadá dobře, zbývá pár drobností.' : 'Začněte krmením a papíry – ty jsou nejdůležitější.';
+  document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', +b.dataset.s === st.s));
+}
+$('groups').addEventListener('change', e => { const id = e.target.dataset.id; if (!id) return; if (e.target.checked) st.c[id] = 1; else delete st.c[id]; save(); render(); });
+$('sizes').addEventListener('click', e => { const s = e.target.dataset.s; if (s === undefined) return; st.s = +s; save(); render(); });
+$('reset').addEventListener('click', () => { if (confirm('Opravdu odškrtnout celý seznam?')) { st.c = {}; save(); render(); } });
+render();
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@ Bezplatné online nástroje pro chovatele a budoucí majitele psů. Běží v pr
 | 📜 [Generátor rodokmenu](https://davematusinsky.github.io/generator-rodokmenu/) | Rodokmen na tři generace s tiskem do PDF. |
 | 🐕 [Které plemeno se ke mně hodí?](https://davematusinsky.github.io/nastroje-pro-chovatele/kviz-plemeno.html) | Kvíz pro budoucí majitele – šest otázek a tři doporučená plemena. |
 | 🎂 [Věk psa v lidských letech](https://davematusinsky.github.io/nastroje-pro-chovatele/vek-psa.html) | Přepočet podle velikosti plemene a co pes v dané fázi potřebuje. |
+| 🧺 [Výbavička pro nové štěně](https://davematusinsky.github.io/nastroje-pro-chovatele/vybava-stene.html) | Zaškrtávací seznam věcí a úkolů před odběrem štěněte, s tiskem. |
 
 ## Technologie
 
