@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inzerát na štěňata – nástroje pro chovatele</title>
+<meta name="description" content="Vyplníte údaje o vrhu a dostanete hotový text inzerátu i krátký příspěvek na sociální sítě. S kontrolou, co v inzerátu chybí.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.grid2 > label { align-self: start; }
+.checks label { display: flex; align-items: center; gap: .6rem; font-weight: 400; font-size: .95rem; padding: .3rem 0; cursor: pointer; }
+.checks input { width: 1.2rem; height: 1.2rem; flex: none; accent-color: var(--accent); }
+#out { min-height: 24rem; line-height: 1.55; resize: vertical; }
+#miss { list-style: none; font-size: .92rem; }
+#miss li { padding: .35rem 0; border-bottom: 1px solid var(--line); }
+#miss li:last-child { border-bottom: 0; }
+.tab[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="home" href="./">🐾 Nástroje pro <span>chovatele</span></a><a href="https://webyprochovatele.cz">webyprochovatele.cz</a></div></div>
+<header class="hero wrap">
+  <span class="badge">📣 Prodej</span>
+  <h1>Inzerát na štěňata</h1>
+  <p>Vyplňte údaje o vrhu a zkopírujte hotový text. Pomocník zároveň ohlídá, na co se zájemci ptají nejčastěji a co v inzerátu chybí.</p>
+</header>
+<main class="wrap">
+  <div class="card"><h2>Vrh</h2><div class="grid2">
+    <label>Plemeno<input id="plemeno" maxlength="80"></label>
+    <label>Chovatelská stanice<input id="stanice" maxlength="80"></label>
+    <label>Počet volných pejsků<input type="number" id="psi" min="0" max="20"></label>
+    <label>Počet volných fenek<input type="number" id="feny" min="0" max="20"></label>
+    <label>Datum narození<input type="date" id="nar"></label>
+    <label>K odběru od<input type="date" id="odber"><span class="muted" id="vek" style="font-weight:400"></span></label>
+  </div></div>
+  <div class="card"><h2>Rodiče a povaha</h2><div class="grid2">
+    <label>Matka<input id="matka" maxlength="200"></label>
+    <label>Otec<input id="otec" maxlength="200"></label>
+    <label>Zdravotní vyšetření rodičů<textarea id="zdravi" rows="3" maxlength="500"></textarea></label>
+    <label>Jak štěňata vyrůstají<textarea id="odchov" rows="3" maxlength="700"></textarea></label>
+  </div></div>
+  <div class="grid2">
+    <div class="card checks"><h2>Štěně dostane s sebou</h2><div id="sebou"></div></div>
+    <div class="card"><h2>Cena a kontakt</h2><div style="display:grid;gap:1rem">
+      <label>Cena (nepovinné)<input id="cena" maxlength="60" placeholder="např. 25 000 Kč nebo na dotaz"></label>
+      <label>Místo<input id="misto" maxlength="80"></label>
+      <label>Telefon nebo e-mail<input id="kontakt" maxlength="120"></label>
+      <label>Web (nepovinné)<input id="web" maxlength="120"></label>
+    </div></div>
+  </div>
+  <div class="card"><h2>Hotový text</h2>
+    <div class="row" style="margin-bottom:.8rem">
+      <button type="button" class="btn alt small tab" data-v="dlouhy">Inzerát</button>
+      <button type="button" class="btn alt small tab" data-v="kratky">Příspěvek na sítě</button>
+      <span class="muted" id="len"></span>
+    </div>
+    <textarea id="out" readonly aria-label="Hotový text inzerátu"></textarea>
+    <div class="row" style="margin-top:.9rem">
+      <button type="button" class="btn" id="copy">Zkopírovat text</button>
+      <button type="button" class="btn alt" id="clear">Vyprázdnit formulář</button>
+      <span class="ok" id="msg" role="status"></span>
+    </div>
+  </div>
+  <div class="card"><h2>Kontrola inzerátu</h2><ul id="miss"></ul></div>
+  <p class="note">Předvyplněné údaje jsou smyšlená ukázka. Kontrola je orientační: povinné údaje v inzerci zvířat a pravidla pro předání štěňat si ověřte v aktuálních předpisech, u svého klubu a v podmínkách inzertního portálu.</p>
+</main>
+<footer>Vytvořil <a href="https://webyprochovatele.cz">webyprochovatele.cz</a> · weby pro chovatelské stanice · data zůstávají ve vašem prohlížeči</footer>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'inzerat-stenata';
+const FIELDS = ['plemeno', 'stanice', 'psi', 'feny', 'nar', 'odber', 'matka', 'otec', 'zdravi', 'odchov', 'cena', 'misto', 'kontakt', 'web'];
+const SEBOU = ['průkaz původu', 'mikročip', 'očkovací průkaz nebo pas', 'odčervení podle věku', 'kupní smlouvu', 'krmivo na první dny', 'deku s pachem matky', 'poradenství i po odběru'];
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const cz = s => { const [y, m, d] = s.split('-'); return `${+d}. ${+m}. ${y}`; };
+const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n < 5 ? few : many}`;
+const demo = () => ({
+  plemeno: 'border kolie', stanice: 'z Ukázkové louky', psi: 2, feny: 3, nar: shift(-28), odber: shift(28),
+  matka: 'Asta z Ukázkové louky, klidná a vstřícná, výstava – výborná', otec: 'Bard Vzorový dvůr, pracovní typ, zkouška z poslušnosti',
+  zdravi: 'DKK 0/0, oči bez nálezu, genetické testy v pořádku',
+  odchov: 'Štěňata vyrůstají s námi v domě, znají běžný ruch domácnosti, děti i jiné psy.',
+  cena: '', misto: 'Vysočina', kontakt: 'stenata@example.cz', web: '', sebou: [0, 1, 2, 3, 4, 7]
+});
+let view = 'dlouhy';
+$('sebou').innerHTML = SEBOU.map((t, i) => `<label><input type="checkbox" value="${i}">${t[0].toUpperCase() + t.slice(1)}</label>`).join('');
+const boxes = [...document.querySelectorAll('#sebou input')];
+function read() {
+  const o = {};
+  FIELDS.forEach(f => o[f] = $(f).value.trim());
+  o.psi = Math.max(0, Math.floor(+o.psi || 0)); o.feny = Math.max(0, Math.floor(+o.feny || 0));
+  o.sebou = boxes.filter(b => b.checked).map(b => +b.value);
+  return o;
+}
+function write(o) {
+  FIELDS.forEach(f => $(f).value = o[f] ?? '');
+  boxes.forEach(b => b.checked = (o.sebou || []).includes(+b.value));
+}
+function counts(o) {
+  return [o.psi && plural(o.psi, 'pejsek', 'pejsci', 'pejsků'), o.feny && plural(o.feny, 'fenka', 'fenky', 'fenek')].filter(Boolean).join(' a ');
+}
+function longText(o) {
+  const c = counts(o), p = [];
+  p.push(['ŠTĚŇATA' + (o.plemeno ? ' – ' + o.plemeno.toUpperCase() : ''), o.stanice && 'Chovatelská stanice ' + o.stanice]);
+  p.push([c && 'Volná štěňata: ' + c, o.nar && 'Narození: ' + cz(o.nar), o.odber && 'K odběru od: ' + cz(o.odber)]);
+  p.push([o.matka && 'Matka: ' + o.matka, o.otec && 'Otec: ' + o.otec, o.zdravi && 'Zdraví rodičů: ' + o.zdravi]);
+  p.push([o.odchov]);
+  if (o.sebou.length) p.push(['Štěně dostane s sebou:', ...o.sebou.map(i => '• ' + SEBOU[i])]);
+  p.push([o.cena && 'Cena: ' + o.cena, o.misto && 'Místo: ' + o.misto]);
+  p.push(['Rádi vám štěňata i jejich matku ukážeme osobně. Napište nám pár slov o sobě a o tom, kde bude pejsek žít.']);
+  p.push([o.kontakt && 'Kontakt: ' + o.kontakt, o.web && 'Více fotek a informací: ' + o.web]);
+  return p.map(b => b.filter(Boolean).join('\n')).filter(Boolean).join('\n\n');
+}
+function shortText(o) {
+  const c = counts(o);
+  const tag = o.plemeno.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  return [
+    '🐾 Hledáme domov pro štěňata' + (o.plemeno ? ' – ' + o.plemeno : '') + '!',
+    c && '🐶 Volná: ' + c, o.odber && '📅 K odběru od ' + cz(o.odber), o.zdravi && '🩺 Rodiče: ' + o.zdravi, o.misto && '📍 ' + o.misto,
+    o.kontakt && '✉️ ' + o.kontakt, o.web && '🌐 ' + o.web,
+    '\n#štěňata' + (tag ? ' #' + tag : '') + ' #chovatelskástanice'
+  ].filter(Boolean).join('\n');
+}
+function check(o) {
+  const gap = o.nar && o.odber ? days(o.nar, o.odber) : null;
+  return [
+    [o.plemeno, 'Plemeno', 'bez něj inzerát nikdo nenajde'],
+    [o.psi + o.feny, 'Počet a pohlaví štěňat', 'ušetří vám spoustu dotazů'],
+    [o.nar, 'Datum narození', 'zájemci podle něj poznají věk štěňat'],
+    [gap !== null && gap >= 56, 'Odběr nejdříve v 8 týdnech', gap === null ? 'doplňte datum narození i odběru' : 'vychází jen ' + plural(gap, 'den', 'dny', 'dní') + ' od narození'],
+    [o.matka && o.otec, 'Oba rodiče', 'uveďte jména, povahu nebo úspěchy'],
+    [o.zdravi, 'Zdravotní vyšetření rodičů', 'častá první otázka zodpovědných zájemců'],
+    [o.odchov, 'Jak štěňata vyrůstají', 'popis prostředí budí důvěru'],
+    [o.sebou.includes(0), 'Průkaz původu', 'pokud štěňata průkaz nemají, napište to otevřeně'],
+    [o.misto, 'Místo', 'stačí okres nebo kraj'],
+    [o.kontakt, 'Kontakt', 'bez něj se zájemce neozve']
+  ];
+}
+function render(save) {
+  const o = read();
+  const txt = view === 'dlouhy' ? longText(o) : shortText(o);
+  $('out').value = txt;
+  $('len').textContent = txt.length + ' znaků';
+  const gap = o.nar && o.odber ? days(o.nar, o.odber) : null;
+  $('vek').textContent = gap === null ? '' : gap < 0 ? 'Odběr je před narozením, zkontrolujte data.' : `Štěňatům bude ${plural(Math.floor(gap / 7), 'týden', 'týdny', 'týdnů')}.`;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
+  $('miss').innerHTML = check(o).map(([ok, t, why]) => ok ? `<li><span class="ok">✓</span> ${t}</li>` : `<li><span class="bad">!</span> <b>${t}</b> – ${why}</li>`).join('');
+  $('msg').textContent = '';
+  if (save) try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+}
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+write(saved || demo());
+document.querySelectorAll('main input, main textarea:not([readonly])').forEach(el => el.addEventListener('input', () => render(true)));
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; render(); }));
+$('clear').addEventListener('click', () => { write({}); render(true); $('plemeno').focus(); });
+$('copy').addEventListener('click', async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText($('out').value); ok = true; }
+  catch (e) { $('out').select(); try { ok = document.execCommand('copy'); } catch (e2) {} }
+  $('msg').textContent = ok ? 'Zkopírováno ✓' : 'Text je označený, zkopírujte ho ručně.';
+});
+render();
+</script>
+</body>
+</html>
