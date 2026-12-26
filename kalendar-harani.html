@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalendář hárání – nástroje pro chovatele</title>
+<meta name="description" content="Zapisujte začátky hárání svých fen. Nástroj spočítá průměrný interval, odhadne příští hárání a orientační okno pro testy progesteronu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem; }
+.stat { background: var(--soft); border-radius: 14px; padding: 1rem; }
+.stat b { display: block; font-family: Fraunces, serif; font-size: 1.6rem; color: var(--accent); line-height: 1.2; }
+.stat span { font-size: .8rem; color: var(--muted); }
+.tl { position: relative; padding-left: 1.4rem; }
+.tl div { position: relative; padding: .45rem 0; font-size: .92rem; }
+.tl div::before { content: ""; position: absolute; left: -1.4rem; top: .75rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--accent-2); }
+.tl div.f::before { background: var(--warn); }
+.tl::before { content: ""; position: absolute; left: .32rem; top: .8rem; bottom: .8rem; width: 2px; background: var(--line); }
+.tl small { color: var(--muted); display: block; font-size: .8rem; }
+.del { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 1rem; }
+.del:hover { color: var(--warn); }
+@media (max-width: 720px) { .stats { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="home" href="./">🐾 Nástroje pro <span>chovatele</span></a><a href="https://webyprochovatele.cz">webyprochovatele.cz</a></div></div>
+<header class="hero wrap">
+  <span class="badge">🌸 Plánování</span>
+  <h1>Kalendář hárání</h1>
+  <p>Zapisujte první den hárání svých fen. Nástroj spočítá jejich průměrný interval, odhadne příští hárání a ukáže, kdy zhruba začít s testy progesteronu. Záznamy si pamatuje váš prohlížeč.</p>
+</header>
+<main class="wrap">
+  <div class="card">
+    <div class="tabs" id="tabs"></div>
+    <div class="row noprint">
+      <input id="newName" placeholder="Jméno nové feny" style="max-width:16rem">
+      <button class="btn alt" id="addDog">+ Přidat fenu</button>
+    </div>
+  </div>
+  <div id="detail"></div>
+  <p class="note">Výpočty jsou orientační. Interval hárání se u každé feny liší a s věkem se mění. Skutečnou dobu krytí určí jen testy progesteronu nebo cytologie – termíny vždy proberte se svým veterinářem.</p>
+  <div class="card noprint" style="text-align:center"><h2>Chcete mít plánované vrhy na webu?</h2><p class="muted" style="margin-bottom:1rem">Weby pro chovatelské stanice se sekcí pro plánované i aktuální vrhy.</p><a class="btn" href="https://webyprochovatele.cz">webyprochovatele.cz</a></div>
+</main>
+<footer>Vytvořil <a href="https://webyprochovatele.cz">webyprochovatele.cz</a> · weby pro chovatelské stanice · data zůstávají ve vašem prohlížeči</footer>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'kalendar-harani-v1';
+const DAY = 86400000;
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const fmt = d => d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' });
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const today = new Date(); today.setHours(0, 0, 0, 0);
+function demo() {
+  const back = n => iso(add(today, -n));
+  return { sel: 0, dogs: [
+    { name: 'Bára (ukázka)', h: [back(545), back(361), back(178)] },
+    { name: 'Elsa (ukázka)', h: [back(420), back(205)] }
+  ] };
+}
+let st = null;
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.dogs)) st = v; } catch (e) {}
+if (!st) st = demo();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+function calc(dog) {
+  const d = dog.h.map(parse).sort((a, b) => a - b);
+  const iv = []; for (let i = 1; i < d.length; i++) iv.push(Math.round((d[i] - d[i - 1]) / DAY));
+  const avg = iv.length ? Math.round(iv.reduce((a, b) => a + b, 0) / iv.length) : 183;
+  const last = d[d.length - 1];
+  let next = last ? add(last, avg) : null;
+  return { d, iv, avg, last, next, guess: iv.length === 0 };
+}
+function plural(n) { return n === 1 ? 'den' : n >= 2 && n <= 4 ? 'dny' : 'dní'; }
+function render() {
+  if (st.sel >= st.dogs.length) st.sel = 0;
+  $('tabs').innerHTML = st.dogs.map((g, i) => `<button class="btn alt small${i === st.sel ? ' on' : ''}" data-i="${i}">${esc(g.name)}</button>`).join('') || '<span class="muted">Zatím žádná fena – přidejte první.</span>';
+  const dog = st.dogs[st.sel];
+  if (!dog) { $('detail').innerHTML = ''; return; }
+  const c = calc(dog);
+  let stats = '', plan = '', warn = '';
+  if (c.last) {
+    const left = Math.round((c.next - today) / DAY);
+    const sinceLast = Math.round((today - c.last) / DAY);
+    const leftTxt = sinceLast <= 21 ? `právě hárá (${sinceLast + 1}. den)` : left >= 0 ? `za ${left} ${plural(left)}` : `${-left} ${plural(-left)} po odhadu`;
+    stats = `<div class="stats">
+      <div class="stat"><b>${c.avg} dní</b><span>${c.guess ? 'běžný interval (zatím jen 1 záznam)' : 'průměrný interval z ' + c.iv.length + (c.iv.length === 1 ? ' cyklu' : ' cyklů')}</span></div>
+      <div class="stat"><b>${fmt(c.next)}</b><span>odhad příštího hárání</span></div>
+      <div class="stat"><b style="font-size:1.25rem">${leftTxt}</b><span>poslední začátek ${fmt(c.last)}</span></div></div>`;
+    const base = sinceLast <= 21 ? c.last : c.next;
+    const steps = [
+      [0, 0, 'Začátek hárání (1. den)', 'Zapište si den, kdy jste si všimli krvavého výtoku nebo zduření.'],
+      [4, 6, 'První test progesteronu', 'Orientačně 5.–7. den, pak podle výsledku po 2–3 dnech.', 1],
+      [9, 13, 'Nejčastější doba krytí', 'U mnoha fen kolem 10.–14. dne, ale může to být mnohem dřív i později.', 1],
+      [20, 20, 'Konec hárání', 'Obvykle kolem 3 týdnů od začátku.']
+    ];
+    plan = `<div class="card"><h2>${sinceLast <= 21 ? 'Probíhající hárání' : 'Příští hárání'} – orientační plán</h2><div class="tl">` +
+      steps.map(([a, b, t, s, f]) => `<div${f ? ' class="f"' : ''}><b>${a === b ? fmt(add(base, a)) : fmt(add(base, a)) + ' – ' + fmt(add(base, b))}</b> · ${t}<small>${s}</small></div>`).join('') +
+      `</div><p class="muted" style="margin-top:.6rem">Termín porodu po krytí spočítá <a href="https://davematusinsky.github.io/planovac-vrhu/">Plánovač vrhu</a>.</p></div>`;
+    const odd = c.iv.filter(x => x < 120 || x > 365);
+    if (odd.length) warn = `<p class="note" style="background:var(--warn-soft);border-color:#f0c4b8;color:var(--warn)">Některý interval je kratší než 4 měsíce nebo delší než rok (${odd.join(', ')} dní). Může jít o chybu v zápisu, jinak se poraďte s veterinářem.</p>`;
+  }
+  const rows = c.d.slice().reverse().map((d, k, arr) => {
+    const i = c.d.length - 1 - k, gap = i > 0 ? c.iv[i - 1] + ' dní' : '–';
+    return `<tr><td>${fmt(d)}</td><td>${gap}</td><td class="noprint" style="text-align:right"><button class="del" title="Odebrat záznam" data-d="${iso(d)}">✕</button></td></tr>`;
+  }).join('');
+  $('detail').innerHTML = stats + warn + plan + `<div class="card"><h2>Záznamy – ${esc(dog.name)}</h2>
+    <div class="row noprint" style="margin-bottom:1rem"><label style="flex:1;min-width:12rem">První den hárání<input type="date" id="newDate" value="${iso(today)}"></label><button class="btn" id="addDate" style="align-self:flex-end">Zapsat hárání</button></div>
+    ${rows ? `<table><thead><tr><th>Začátek</th><th>Od předchozího</th><th class="noprint"></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="muted">Zatím žádný záznam.</p>'}
+    <div class="row noprint" style="margin-top:1rem"><button class="btn alt small" onclick="print()">🖨️ Vytisknout</button><button class="btn alt small" id="rmDog">Odebrat fenu</button></div></div>`;
+}
+$('tabs').addEventListener('click', e => { const i = e.target.dataset.i; if (i === undefined) return; st.sel = +i; save(); render(); });
+$('addDog').addEventListener('click', () => {
+  const n = $('newName').value.trim(); if (!n) { $('newName').focus(); return; }
+  st.dogs.push({ name: n.slice(0, 40), h: [] }); st.sel = st.dogs.length - 1; $('newName').value = ''; save(); render();
+});
+$('newName').addEventListener('keydown', e => { if (e.key === 'Enter') $('addDog').click(); });
+$('detail').addEventListener('click', e => {
+  const dog = st.dogs[st.sel]; if (!dog) return;
+  if (e.target.id === 'addDate') {
+    const v = $('newDate').value; if (!v) return;
+    if (parse(v) > today) { alert('Datum nemůže být v budoucnosti.'); return; }
+    if (!dog.h.includes(v)) dog.h.push(v); save(); render();
+  } else if (e.target.dataset.d) {
+    dog.h = dog.h.filter(x => x !== e.target.dataset.d); save(); render();
+  } else if (e.target.id === 'rmDog') {
+    if (confirm('Opravdu odebrat fenu „' + dog.name + '“ i se záznamy?')) { st.dogs.splice(st.sel, 1); st.sel = 0; save(); render(); }
+  }
+});
+render();
+</script>
+</body>
+</html>

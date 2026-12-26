@@ -16,6 +16,7 @@ Bezplatné online nástroje pro chovatele a budoucí majitele psů. Běží v pr
 | 🎂 [Věk psa v lidských letech](https://davematusinsky.github.io/nastroje-pro-chovatele/vek-psa.html) | Přepočet podle velikosti plemene a co pes v dané fázi potřebuje. |
 | 🧺 [Výbavička pro nové štěně](https://davematusinsky.github.io/nastroje-pro-chovatele/vybava-stene.html) | Zaškrtávací seznam věcí a úkolů před odběrem štěněte, s tiskem. |
 | 📣 [Inzerát na štěňata](https://davematusinsky.github.io/nastroje-pro-chovatele/inzerat-stenata.html) | Hotový text inzerátu i příspěvku na sítě a kontrola, co v něm chybí. |
+| 🌸 [Kalendář hárání](https://davematusinsky.github.io/nastroje-pro-chovatele/kalendar-harani.html) | Záznamy hárání fen, odhad příštího a orientační okno pro testy progesteronu. |
 
 ## Technologie
 
