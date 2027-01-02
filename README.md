@@ -17,6 +17,7 @@ Bezplatné online nástroje pro chovatele a budoucí majitele psů. Běží v pr
 | 🧺 [Výbavička pro nové štěně](https://davematusinsky.github.io/nastroje-pro-chovatele/vybava-stene.html) | Zaškrtávací seznam věcí a úkolů před odběrem štěněte, s tiskem. |
 | 📣 [Inzerát na štěňata](https://davematusinsky.github.io/nastroje-pro-chovatele/inzerat-stenata.html) | Hotový text inzerátu i příspěvku na sítě a kontrola, co v něm chybí. |
 | 🌸 [Kalendář hárání](https://davematusinsky.github.io/nastroje-pro-chovatele/kalendar-harani.html) | Záznamy hárání fen, odhad příštího a orientační okno pro testy progesteronu. |
+| 🥣 [Krmná dávka štěněte](https://davematusinsky.github.io/nastroje-pro-chovatele/krmna-davka.html) | Kolik krmiva denně a kolikrát krmit, podle věku, váhy a energie krmiva. S rozpisem dne. |
 
 ## Technologie
 

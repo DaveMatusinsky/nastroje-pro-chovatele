@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krmná dávka štěněte – nástroje pro chovatele</title>
+<meta name="description" content="Kolik krmiva denně dávat štěněti? Orientační výpočet podle věku, váhy, očekávané dospělé váhy a energie krmiva z obalu, s rozpisem krmení na celý den.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem; }
+.stat { background: var(--soft); border-radius: 14px; padding: 1rem; }
+.stat b { display: block; font-family: Fraunces, serif; font-size: 1.7rem; color: var(--accent); line-height: 1.2; }
+.stat span { font-size: .8rem; color: var(--muted); }
+.bar { height: 12px; background: var(--line); border-radius: 99px; overflow: hidden; margin: .4rem 0 .2rem; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 99px; width: 0; transition: width .3s; }
+.meals { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .7rem; }
+.meal { border: 1.5px solid var(--line); border-radius: 14px; padding: .8rem; text-align: center; background: #fbfaf7; }
+.meal b { display: block; font-family: Fraunces, serif; font-size: 1.4rem; color: var(--ink); }
+.meal span { font-size: .8rem; color: var(--muted); }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 12px; padding: .8rem 1rem; font-size: .88rem; margin-bottom: 1rem; display: none; }
+.chk { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
+.chk input { width: auto; }
+ul.tips { padding-left: 1.2rem; display: grid; gap: .35rem; font-size: .92rem; }
+@media (max-width: 720px) { .stats { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="home" href="./">🐾 Nástroje pro <span>chovatele</span></a><a href="https://webyprochovatele.cz">webyprochovatele.cz</a></div></div>
+
+<header class="hero wrap">
+  <span class="badge">Pro majitele · orientační výpočet</span>
+  <h1>Krmná dávka štěněte</h1>
+  <p>Kolik granulí denně a kolikrát krmit? Zadejte věk a váhu štěněte a energii krmiva z obalu. Výpočet vychází z běžného vzorce energetické potřeby rostoucího psa.</p>
+</header>
+
+<main class="wrap">
+  <div class="card noprint">
+    <h2>Údaje o štěněti a krmivu</h2>
+    <div class="grid3">
+      <label>Jméno štěněte <input id="name" maxlength="30" placeholder="např. Bára"></label>
+      <label>Věk (týdny) <input id="age" type="number" min="4" max="104" step="1"></label>
+      <label>Aktuální váha (kg) <input id="w" type="number" min="0.3" max="90" step="0.1"></label>
+      <label>Očekávaná váha v dospělosti (kg) <input id="adult" type="number" min="1" max="100" step="0.5"></label>
+      <label>Energie krmiva (kcal / 100 g) <input id="kcal" type="number" min="200" max="600" step="1"></label>
+      <label>Aktivita
+        <select id="act">
+          <option value="0.9">klidné štěně</option>
+          <option value="1" selected>běžná</option>
+          <option value="1.1">velmi aktivní</option>
+        </select>
+      </label>
+      <label>Krmení denně
+        <select id="meals">
+          <option value="auto" selected>podle věku (doporučeno)</option>
+          <option value="2">2×</option>
+          <option value="3">3×</option>
+          <option value="4">4×</option>
+          <option value="5">5×</option>
+        </select>
+      </label>
+      <label>První krmení v <input id="start" type="time"></label>
+      <label>Poslední krmení v <input id="end" type="time"></label>
+    </div>
+    <div class="row" style="margin-top:1rem">
+      <label class="chk"><input id="treats" type="checkbox" checked> Počítat s pamlsky při výcviku (10 % dávky)</label>
+    </div>
+    <div class="row" style="margin-top:1rem">
+      <button class="btn" id="print">Vytisknout rozpis</button>
+      <button class="btn alt" id="reset">Vrátit ukázková data</button>
+    </div>
+    <p class="muted" style="margin-top:.8rem">Energii najdete na obalu jako „metabolizovatelná energie“. Bývá uvedena v kcal/kg – stačí ji vydělit deseti.</p>
+  </div>
+
+  <div class="card">
+    <h2 id="title">Denní dávka</h2>
+    <div class="warn" id="warn"></div>
+    <div class="stats">
+      <div class="stat"><b id="sG">–</b><span>krmiva denně</span></div>
+      <div class="stat"><b id="sKcal">–</b><span>energie denně</span></div>
+      <div class="stat"><b id="sMeal">–</b><span id="sMealLbl">na jedno krmení</span></div>
+    </div>
+    <div class="muted">Dorostlo na <strong id="pct">–</strong> dospělé váhy · <span id="phase"></span></div>
+    <div class="bar"><i id="barI"></i></div>
+    <p class="muted" id="treatLine" style="margin-top:.6rem"></p>
+  </div>
+
+  <div class="card">
+    <h2>Rozpis krmení</h2>
+    <div class="meals" id="plan"></div>
+  </div>
+
+  <div class="card">
+    <h2>Jak se bude dávka měnit</h2>
+    <p class="muted" style="margin-bottom:.8rem">Při stejném krmivu, podle toho, kolik bude štěně vážit. Dávku přepočítejte zhruba jednou za dva týdny po zvážení. Po čtvrtém měsíci a při dorůstání klesá potřeba energie na kilogram váhy, proto se dávka může na čas i mírně snížit.</p>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Váha</th><th>Fáze</th><th>kcal / den</th><th>Krmivo / den</th></tr></thead>
+      <tbody id="tbl"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>Dobré vědět</h2>
+    <ul class="tips">
+      <li>Štěně by mělo být štíhlé – žebra nahmatáte, ale nejsou vidět. Podle toho dávku upravte o 10 % nahoru nebo dolů.</li>
+      <li>U velkých plemen je rychlý růst rizikový pro klouby. Krmte krmivem pro velká plemena a nepřekrmujte.</li>
+      <li>Změnu krmiva dělejte postupně během 5–7 dní, aby se bříško stihlo přizpůsobit.</li>
+      <li>Čerstvá voda musí být k dispozici pořád.</li>
+      <li>Po jídle dopřejte štěněti klid, ne hned divoké hraní.</li>
+    </ul>
+  </div>
+
+  <p class="note">Výpočet je orientační a nenahrazuje doporučení veterináře ani tabulku výrobce krmiva. Každé štěně má jinou spotřebu – rozhoduje kondice a průběh růstu. Při nechutenství, průjmu nebo zastavení přírůstků se poraďte s veterinářem.</p>
+</main>
+
+<footer>Vytvořil <a href="https://webyprochovatele.cz">webyprochovatele.cz</a> · weby pro chovatelské stanice · data zůstávají ve vašem prohlížeči</footer>
+
+<script>
+const KEY = 'krmnaDavka.v1';
+const DEMO = { name: 'Bára', age: 12, w: 5.2, adult: 25, kcal: 390, act: '1', meals: 'auto', start: '07:00', end: '19:00', treats: true };
+const $ = id => document.getElementById(id);
+const fields = ['name', 'age', 'w', 'adult', 'kcal', 'act', 'meals', 'start', 'end'];
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign({}, DEMO, s); } catch (e) {}
+  return Object.assign({}, DEMO);
+}
+function save(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+function fill(st) { fields.forEach(f => { $(f).value = st[f]; }); $('treats').checked = !!st.treats; }
+function read() {
+  const st = {}; fields.forEach(f => { st[f] = $(f).value; }); st.treats = $('treats').checked; return st;
+}
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : NaN; };
+const fmt = (n, d) => n.toLocaleString('cs-CZ', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function factor(age, ratio) {
+  if (ratio >= 0.9) return { f: 1.6, t: 'téměř dospělé' };
+  if (age < 16) return { f: 3, t: 'rychlý růst' };
+  if (ratio >= 0.8) return { f: 1.8, t: 'dorůstání' };
+  return { f: 2, t: 'růst' };
+}
+function mealsFor(age, adult) {
+  if (age < 12) return 4;
+  if (age < 26) return 3;
+  if (adult >= 25 && age < 52) return 3;
+  return 2;
+}
+function kcalPerDay(w, age, adult, act) {
+  const rer = 70 * Math.pow(w, 0.75);
+  const fa = factor(age, w / adult);
+  return { k: rer * fa.f * act, phase: fa.t };
+}
+function toMin(t) { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : NaN; }
+function toTime(m) { m = Math.round(m / 15) * 15; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+
+function render() {
+  const st = read(); save(st);
+  const age = num(st.age), w = num(st.w), adult = num(st.adult), kcal = num(st.kcal), act = num(st.act);
+  const nm = (st.name || '').trim();
+  $('title').textContent = nm ? 'Denní dávka pro ' + nm : 'Denní dávka';
+  const warn = [];
+  const ok = age > 0 && w > 0 && adult > 0 && kcal > 0;
+  if (!ok) {
+    ['sG', 'sKcal', 'sMeal', 'pct'].forEach(i => $(i).textContent = '–');
+    $('plan').innerHTML = '<p class="muted">Vyplňte věk, váhu, dospělou váhu a energii krmiva.</p>';
+    $('tbl').innerHTML = ''; $('barI').style.width = '0'; $('phase').textContent = ''; $('treatLine').textContent = '';
+    $('warn').style.display = 'none';
+    return;
+  }
+  if (age < 8) warn.push('Štěně mladší 8 týdnů patří k matce a chovateli. Krmení v tomto věku řiďte podle chovatele a veterináře.');
+  if (w > adult) warn.push('Aktuální váha je vyšší než očekávaná dospělá. Zkontrolujte zadání – výpočet počítá jako u dospělého psa.');
+  if (kcal < 280 || kcal > 520) warn.push('Energie krmiva je neobvyklá. Granule mívají zhruba 330–450 kcal/100 g, konzervy kolem 80–130 kcal/100 g (ty tento nástroj nepočítá).');
+  $('warn').innerHTML = warn.map(esc).join('<br>');
+  $('warn').style.display = warn.length ? 'block' : 'none';
+
+  const r = kcalPerDay(w, age, adult, act);
+  const treatK = st.treats ? r.k * 0.1 : 0;
+  const foodK = r.k - treatK;
+  const grams = foodK / kcal * 100;
+  const n = st.meals === 'auto' ? mealsFor(age, adult) : parseInt(st.meals, 10);
+  const per = grams / n;
+  const ratio = Math.min(w / adult, 1);
+
+  $('sG').textContent = fmt(Math.round(grams), 0) + ' g';
+  $('sKcal').textContent = fmt(Math.round(r.k), 0) + ' kcal';
+  $('sMeal').textContent = fmt(Math.round(per), 0) + ' g';
+  $('sMealLbl').textContent = 'na jedno krmení (' + n + '× denně)';
+  $('pct').textContent = fmt(Math.round(ratio * 100), 0) + ' %';
+  $('phase').textContent = 'fáze: ' + r.phase;
+  $('barI').style.width = (ratio * 100).toFixed(1) + '%';
+  $('treatLine').textContent = st.treats
+    ? 'Na pamlsky zbývá asi ' + fmt(Math.round(treatK), 0) + ' kcal denně – to je zhruba ' + fmt(Math.round(treatK / kcal * 100), 0) + ' g stejných granulí, které můžete odebrat z denní dávky a použít při výcviku.'
+    : 'Pamlsky nejsou započítané. Pokud je dáváte, ubírejte z dávky granulí.';
+
+  let a = toMin(st.start), b = toMin(st.end);
+  if (!isFinite(a)) a = 420; if (!isFinite(b) || b <= a) b = Math.max(a + 60 * (n - 1), a);
+  const step = n > 1 ? (b - a) / (n - 1) : 0;
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const t = Math.min(a + step * i, 23 * 60 + 45);
+    html += '<div class="meal"><span>' + (i + 1) + '. krmení</span><b>' + toTime(t) + '</b><span>' + fmt(Math.round(per), 0) + ' g</span></div>';
+  }
+  $('plan').innerHTML = html;
+
+  const rows = [];
+  const steps = [0.3, 0.45, 0.6, 0.75, 0.9, 1];
+  const marks = new Set();
+  steps.forEach(p => { const ww = Math.round(adult * p * 10) / 10; if (ww >= w * 0.95 && !marks.has(ww)) { marks.add(ww); rows.push(ww); } });
+  if (!rows.length || Math.abs(rows[0] - w) > 0.05) rows.unshift(Math.round(w * 10) / 10);
+  $('tbl').innerHTML = rows.slice(0, 7).map((ww, i) => {
+    const ageGuess = i === 0 ? age : Math.max(age, 16);
+    const x = kcalPerDay(ww, ageGuess, adult, act);
+    const g = (st.treats ? x.k * 0.9 : x.k) / kcal * 100;
+    const cur = i === 0 ? ' <span class="pill">teď</span>' : '';
+    return '<tr><td>' + fmt(ww, 1) + ' kg' + cur + '</td><td>' + x.phase + '</td><td>' + fmt(Math.round(x.k), 0) + '</td><td><strong>' + fmt(Math.round(g), 0) + ' g</strong></td></tr>';
+  }).join('');
+}
+
+fill(load());
+document.querySelectorAll('input, select').forEach(el => { el.addEventListener('input', render); el.addEventListener('change', render); });
+$('print').addEventListener('click', () => window.print());
+$('reset').addEventListener('click', () => { fill(DEMO); render(); });
+render();
+</script>
+</body>
+</html>
